@@ -1,0 +1,27 @@
+name: Build mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: unzip -o DeathStatistics-project.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.2'
+      - run: gradle build --stacktrace
+      - name: Check the JAR
+        run: |
+          jar=build/libs/death-statistics-1.0.0.jar
+          unzip -p $jar fabric.mod.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["version"]=="1.0.0" and m["environment"]=="client"; print(m)'
+          for f in dev/deathstatistics/DeathStatisticsScreen.class dev/deathstatistics/mixin/ClientPacketListenerMixin.class deathstatistics.mixins.json assets/deathstatistics/icon.png; do unzip -l $jar | grep -q "$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: death-statistics-jar
+          path: build/libs/death-statistics-1.0.0.jar
+          if-no-files-found: error
